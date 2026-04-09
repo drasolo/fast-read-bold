@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fast Read Bold</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Fast Read Bold</h1>
+
+      <label class="row toggle-row">
+        <span>Enabled everywhere</span>
+        <input id="enabled" type="checkbox" />
+      </label>
+
+      <section class="card">
+        <div class="label-row">
+          <label for="ratio">Intensity</label>
+          <span id="ratioValue">50%</span>
+        </div>
+
+        <input id="ratio" type="range" min="35" max="65" step="5" value="50" />
+
+        <div class="ticks">
+          <span>35%</span>
+          <span>50%</span>
+          <span>65%</span>
+        </div>
+
+        <div class="label-row control-row">
+          <label for="weight">Boldness</label>
+          <span id="weightValue">650</span>
+        </div>
+
+        <input id="weight" type="range" min="500" max="900" step="50" value="650" />
+
+        <div class="ticks">
+          <span>Soft</span>
+          <span>Strong</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="label-row">
+          <label for="readerWpm">Word popup speed</label>
+          <span id="readerWpmValue">300 WPM</span>
+        </div>
+
+        <input id="readerWpm" type="range" min="150" max="800" step="25" value="300" />
+
+        <div class="ticks">
+          <span>Slower</span>
+          <span>Faster</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="mini-label">Current site</div>
+        <div id="siteHost" class="host">Loading…</div>
+        <div id="siteStatus" class="status">Checking page…</div>
+
+        <button id="smartToggle" class="primary">Disable on this site</button>
+
+        <div class="grid">
+          <button id="whitelistBtn">Add to whitelist</button>
+          <button id="blacklistBtn">Add to blacklist</button>
+        </div>
+
+        <div id="listHint" class="hint"></div>
+      </section>
+
+      <div class="footer">
+        Toggle: Ctrl/⌘ + Shift + Y<br />
+        Reader: Ctrl/⌘ + Shift + U
+      </div>
+    </div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
