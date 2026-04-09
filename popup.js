@@ -3,6 +3,7 @@ const DEFAULTS = {
   ratio: 0.5,
   weight: 650,
   readerWpm: 300,
+  readerChunkSize: 3,
   whitelist: [],
   blacklist: []
 };
@@ -15,6 +16,8 @@ const els = {
   weightValue: document.getElementById("weightValue"),
   readerWpm: document.getElementById("readerWpm"),
   readerWpmValue: document.getElementById("readerWpmValue"),
+  readerChunkSize: document.getElementById("readerChunkSize"),
+  readerChunkSizeValue: document.getElementById("readerChunkSizeValue"),
   siteHost: document.getElementById("siteHost"),
   siteStatus: document.getElementById("siteStatus"),
   smartToggle: document.getElementById("smartToggle"),
@@ -54,6 +57,12 @@ function normalizeReaderWpm(wpm) {
   return Math.max(150, Math.min(800, number));
 }
 
+function normalizeReaderChunkSize(size) {
+  const number = Number(size);
+  if (!Number.isFinite(number)) return DEFAULTS.readerChunkSize;
+  return Math.max(1, Math.min(4, Math.round(number)));
+}
+
 async function getCurrentTab() {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   return tab;
@@ -66,6 +75,7 @@ async function getSettings() {
     ratio: Number(settings.ratio) || 0.5,
     weight: normalizeWeight(settings.weight),
     readerWpm: normalizeReaderWpm(settings.readerWpm),
+    readerChunkSize: normalizeReaderChunkSize(settings.readerChunkSize),
     whitelist: dedupeHosts(settings.whitelist),
     blacklist: dedupeHosts(settings.blacklist)
   };
@@ -113,6 +123,8 @@ async function render() {
   els.weightValue.textContent = String(settings.weight);
   els.readerWpm.value = String(settings.readerWpm);
   els.readerWpmValue.textContent = `${settings.readerWpm} WPM`;
+  els.readerChunkSize.value = String(settings.readerChunkSize);
+  els.readerChunkSizeValue.textContent = String(settings.readerChunkSize);
 
   if (!pageState?.host) {
     setUnsupportedState();
@@ -186,6 +198,16 @@ els.readerWpm.addEventListener("input", () => {
 els.readerWpm.addEventListener("change", async () => {
   const readerWpm = normalizeReaderWpm(els.readerWpm.value);
   await chrome.storage.local.set({ readerWpm });
+  await render();
+});
+
+els.readerChunkSize.addEventListener("input", () => {
+  els.readerChunkSizeValue.textContent = els.readerChunkSize.value;
+});
+
+els.readerChunkSize.addEventListener("change", async () => {
+  const readerChunkSize = normalizeReaderChunkSize(els.readerChunkSize.value);
+  await chrome.storage.local.set({ readerChunkSize });
   await render();
 });
 

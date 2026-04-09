@@ -4,6 +4,7 @@
     ratio: 0.5,
     weight: 650,
     readerWpm: 300,
+    readerChunkSize: 3,
     whitelist: [],
     blacklist: []
   };
@@ -48,6 +49,12 @@
     const number = Number(wpm);
     if (!Number.isFinite(number)) return DEFAULTS.readerWpm;
     return Math.max(150, Math.min(800, number));
+  }
+
+  function normalizeReaderChunkSize(size) {
+    const number = Number(size);
+    if (!Number.isFinite(number)) return DEFAULTS.readerChunkSize;
+    return Math.max(1, Math.min(4, Math.round(number)));
   }
 
   function computeEffective(settings) {
@@ -297,6 +304,32 @@
     return text.match(/\S+/g) || [];
   }
 
+  function buildReaderChunks(words, chunkSize) {
+    const chunks = [];
+
+    for (let i = 0; i < words.length; i += chunkSize) {
+      const chunkWords = words.slice(i, i + chunkSize);
+      chunks.push({
+        text: chunkWords.join(" "),
+        wordCount: chunkWords.length,
+        wordStart: i + 1,
+        wordEnd: i + chunkWords.length
+      });
+    }
+
+    return chunks;
+  }
+
+  function getReaderDelay(chunk, wpm) {
+    const text = chunk?.text || "";
+    const baseDelay = (60000 / wpm) * (chunk?.wordCount || 1);
+
+    if (/[.!?]["')\]]*$/.test(text)) return baseDelay + 420;
+    if (/[,;:]["')\]]*$/.test(text)) return baseDelay + 220;
+
+    return baseDelay;
+  }
+
   function ensureReader() {
     if (reader) return reader;
 
@@ -334,9 +367,10 @@
       status,
       playButton,
       timer: null,
-      words: [],
+      chunks: [],
       index: 0,
       wpm: DEFAULTS.readerWpm,
+      totalWords: 0,
       playing: false
     };
 
@@ -363,12 +397,15 @@
   function renderReader() {
     if (!reader) return;
 
-    const count = reader.words.length;
+    const count = reader.chunks.length;
     const current = count > 0 ? Math.min(reader.index + 1, count) : 0;
+    const chunk = count > 0 ? reader.chunks[reader.index] : null;
 
-    reader.word.textContent = count > 0 ? reader.words[reader.index] : "Select text first";
+    reader.word.textContent = chunk ? chunk.text : "Select text first";
     reader.status.textContent =
-      count > 0 ? `${current} / ${count} · ${reader.wpm} WPM` : "Highlight text on the page, then press the reader shortcut.";
+      chunk
+        ? `${chunk.wordStart}-${chunk.wordEnd} / ${reader.totalWords} words · ${current} / ${count} flashes · ${reader.wpm} WPM`
+        : "Highlight text on the page, then press the reader shortcut.";
     reader.playButton.textContent = reader.playing ? "Pause" : "Play";
   }
 
@@ -378,7 +415,7 @@
     clearTimeout(reader.timer);
     reader.timer = null;
 
-    if (!reader.playing || reader.words.length === 0) {
+    if (!reader.playing || reader.chunks.length === 0) {
       renderReader();
       return;
     }
@@ -386,7 +423,7 @@
     reader.timer = setTimeout(() => {
       if (!reader) return;
 
-      if (reader.index >= reader.words.length - 1) {
+      if (reader.index >= reader.chunks.length - 1) {
         reader.playing = false;
         renderReader();
         return;
@@ -395,13 +432,13 @@
       reader.index += 1;
       renderReader();
       scheduleReader();
-    }, 60000 / reader.wpm);
+    }, getReaderDelay(reader.chunks[reader.index], reader.wpm));
 
     renderReader();
   }
 
   function toggleReader() {
-    if (!reader || reader.words.length === 0) return;
+    if (!reader || reader.chunks.length === 0) return;
     reader.playing = !reader.playing;
     scheduleReader();
   }
@@ -419,8 +456,9 @@
 
     clearTimeout(activeReader.timer);
     activeReader.timer = null;
-    activeReader.words = [];
+    activeReader.chunks = [];
     activeReader.index = 0;
+    activeReader.totalWords = 0;
     activeReader.playing = false;
     activeReader.overlay.hidden = false;
     renderReader();
@@ -436,11 +474,13 @@
 
     const settings = await chrome.storage.local.get(DEFAULTS);
     const activeReader = ensureReader();
+    const chunkSize = normalizeReaderChunkSize(settings.readerChunkSize);
 
     clearTimeout(activeReader.timer);
-    activeReader.words = words;
+    activeReader.chunks = buildReaderChunks(words, chunkSize);
     activeReader.index = 0;
     activeReader.wpm = normalizeReaderWpm(settings.readerWpm);
+    activeReader.totalWords = words.length;
     activeReader.playing = true;
     activeReader.overlay.hidden = false;
 
@@ -488,6 +528,8 @@
           enabled: Boolean(settings.enabled),
           ratio: Number(settings.ratio) || 0.5,
           weight: normalizeWeight(settings.weight),
+          readerWpm: normalizeReaderWpm(settings.readerWpm),
+          readerChunkSize: normalizeReaderChunkSize(settings.readerChunkSize),
           inWhitelist: whitelist.includes(host),
           inBlacklist: blacklist.includes(host)
         });

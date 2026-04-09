@@ -3,6 +3,7 @@ const DEFAULTS = {
   ratio: 0.5,
   weight: 650,
   readerWpm: 300,
+  readerChunkSize: 3,
   whitelist: [],
   blacklist: []
 };
@@ -25,6 +26,12 @@ function normalizeReaderWpm(wpm) {
   const number = Number(wpm);
   if (!Number.isFinite(number)) return DEFAULTS.readerWpm;
   return Math.max(150, Math.min(800, number));
+}
+
+function normalizeReaderChunkSize(size) {
+  const number = Number(size);
+  if (!Number.isFinite(number)) return DEFAULTS.readerChunkSize;
+  return Math.max(1, Math.min(4, Math.round(number)));
 }
 
 function computeEffective(settings, host) {
@@ -68,6 +75,7 @@ chrome.runtime.onInstalled.addListener(async () => {
     ratio: Number(settings.ratio) || 0.5,
     weight: normalizeWeight(settings.weight),
     readerWpm: normalizeReaderWpm(settings.readerWpm),
+    readerChunkSize: normalizeReaderChunkSize(settings.readerChunkSize),
     whitelist: dedupeHosts(settings.whitelist),
     blacklist: dedupeHosts(settings.blacklist)
   });
